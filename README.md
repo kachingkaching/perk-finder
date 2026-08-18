@@ -10,10 +10,41 @@ vouchers, paper coupons — built to answer one question at the moment of paying
 python3 serve.py
 ```
 
-Then `http://localhost:8932` on the Mac, or the LAN address it prints on your
-phone (same Wi-Fi). Use `serve.py` rather than `python3 -m http.server`: it
-sends `Cache-Control: no-store`, so the browser can't serve you a stale module
-after an edit.
+Then `http://localhost:8932` on the Mac. Use `serve.py` rather than
+`python3 -m http.server`: it sends `Cache-Control: no-store`, so the browser
+can't serve you a stale module after an edit.
+
+## Deploying
+
+Pushing to `main` redeploys — no build step, same as the Skincare Library.
+GitHub Pages serves from `main` / root. Every path in `index.html` is relative,
+so the app works from a project subfolder as happily as from a domain root.
+
+Editing stays local: work against `serve.py`, push when a batch is worth
+shipping.
+
+## Installing it on a phone
+
+Open the Pages URL in Safari and use Share → **Add to Home Screen**. This is
+worth doing for a reason beyond convenience: Safari caps script-writable storage
+(localStorage *and* IndexedDB) at seven days of no interaction for sites that
+are merely visited, and exempts ones that are installed. Uninstalled, a library
+left alone for a fortnight can simply be gone.
+
+`manifest.json` supplies the name, colours and icons; `make_icons.py` renders
+them all from one mark with no imaging library, in two shapes — rounded with
+transparent corners for Safari, and full-bleed inset and marked `maskable` for
+Android, which crops to its own shape and would otherwise clip a rounded icon
+twice. Run it only when the mark changes; the PNGs are committed.
+
+The installed app is a **different origin** from `localhost`, so it starts with
+an empty library. Settings → Keep a copy → Save to a file on one, Restore from a
+file on the other.
+
+Still to come: a service worker, which is what makes it open with no signal at
+all. Deliberately deferred — a cached shell is exactly the "I edited it and
+nothing changed" trap, and it is not worth carrying while the app is changing
+daily.
 
 ## How search works
 
