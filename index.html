@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Paints the bar above the app once it is installed, so the chrome matches
+     whichever scheme the phone is in rather than always being white. -->
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1626" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Perks">
+<title>Perk Finder</title>
+<!-- Inline so the folder stays self-contained and the browser stops asking for
+     a favicon.ico that was never there. -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23d63f1f'/%3E%3Cpath d='M13.5 20.5a6 6 0 1 1 4.6-2.1l4.4 4.4' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- Safari asks for this whenever a page might be added to the Home Screen, and
+     will not accept an SVG for it. -->
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon-precomposed" href="apple-touch-icon.png">
+<!-- Relative paths throughout, so the app works just as well served from a
+     subfolder (github.io/perk-finder/) as from a domain root. -->
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Icons are inline so the page stays a single self-contained folder with no
+     network requests. `currentColor` lets one icon serve every state. -->
+<svg hidden aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+  </symbol>
+  <symbol id="i-library" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="9" rx="1.5"/><path d="M14 17h7"/>
+  </symbol>
+  <symbol id="i-add" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>
+  </symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="3.2"/>
+    <path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-2.7 1.1V21a2 2 0 11-4 0v-.1A1.6 1.6 0 006.9 19.4l-.1.1a2 2 0 11-2.8-2.8l.1-.1A1.6 1.6 0 004 13.9H3a2 2 0 110-4h.1A1.6 1.6 0 004.6 6.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 002.7-1.1V3a2 2 0 114 0v.1a1.6 1.6 0 002.7 1.1l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 001.1 2.7H21a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1.3z"/>
+  </symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <circle cx="12" cy="12" r="9"/><path d="M12 7v5.5l3.5 2"/>
+  </symbol>
+</svg>
+
+<main>
+
+  <!-- ---------- search: the home screen ---------- -->
+  <section class="screen" id="screen-search">
+    <div class="searchbar">
+      <div class="field">
+        <svg class="mag" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="q" type="search" inputmode="search" autocomplete="off"
+               placeholder="What are you buying, and where?" aria-label="What are you buying">
+        <button id="q-clear" class="icon-btn" hidden aria-label="Clear">✕</button>
+      </div>
+      <div class="rail" hidden><div class="cat-rail" id="cat-rail"></div></div>
+    </div>
+    <div class="scroll grid" id="search-results"></div>
+  </section>
+
+  <!-- ---------- library ---------- -->
+  <section class="screen" id="screen-library" hidden>
+    <header class="topbar"><h1>Your perks</h1><span class="count" id="library-count"></span></header>
+    <div class="filterbar"><div class="rail"><div class="cat-rail" id="perk-filters"></div></div></div>
+    <div class="scroll grid" id="library-list"></div>
+  </section>
+
+  <!-- ---------- add / edit ---------- -->
+  <section class="screen" id="screen-add" hidden>
+    <header class="topbar">
+      <h1 id="form-heading">Add a perk</h1>
+      <button id="form-cancel" class="text-btn" hidden>Cancel</button>
+    </header>
+
+    <div class="scroll">
+      <div class="intake" id="photos">
+        <p class="hint" id="photos-hint">Photograph the offer. Add more than one if the terms are on the back.</p>
+        <div class="intake-row">
+          <label class="file-btn">
+            📷 Add photos
+            <input id="shot" type="file" accept="image/*" multiple hidden>
+          </label>
+          <button id="ai-fill" class="primary">Fill it in for me</button>
+        </div>
+        <div class="shots" id="shot-preview" hidden></div>
+        <div id="intake">
+          <textarea id="paste" rows="3" placeholder="…or paste the offer text here instead"></textarea>
+        </div>
+        <p class="status" id="intake-status" role="status"></p>
+      </div>
+
+      <form id="perk-form" autocomplete="off">
+        <label>What is the offer?
+          <input name="title" required placeholder="HK$50 voucher for HK$30">
+        </label>
+
+        <div class="pair">
+          <label>Where it comes from
+            <select name="sourceType"></select>
+          </label>
+          <label>Which one
+            <input name="sourceName" required placeholder="HSBC EveryMile">
+          </label>
+        </div>
+
+        <label>What you get
+          <input name="value" placeholder="HK$40 off, or 1 mile per HK$2">
+        </label>
+
+        <label>Shops it works at
+          <input name="merchants" placeholder="Hung Fook Tong, 鴻福堂">
+          <small>Separate them with commas. Leave empty if it works anywhere.</small>
+        </label>
+
+        <label>Last day you can use it
+          <input name="expiry" type="date">
+          <small>Leave empty if it never runs out.</small>
+        </label>
+
+        <!-- Everything below is worth having but not worth asking for up front:
+             a paper coupon is "HK$40 off a haircut, expires end of the month",
+             and a form of fifteen questions is how that never gets written down. -->
+        <details class="more" id="more-details">
+          <summary>More details</summary>
+          <div class="more-body">
+            <label>What kind of offer is it?
+              <select name="kind"></select>
+            </label>
+
+            <div class="pair">
+              <label>You pay
+                <input name="cost" type="number" inputmode="decimal" min="0" step="0.01" placeholder="30">
+              </label>
+              <label>It is worth
+                <input name="faceValue" type="number" inputmode="decimal" min="0" step="0.01" placeholder="50">
+              </label>
+            </div>
+            <p class="hint">Fill both in for a voucher you buy — that is what shows the saving.</p>
+
+            <fieldset>
+              <legend>What it can be spent on</legend>
+              <div class="chips" id="category-chips"></div>
+            </fieldset>
+
+            <label>Other words you might search for
+              <input name="keywords" placeholder="herbal tea, 涼茶, turtle jelly">
+            </label>
+
+            <div class="pair">
+              <label>Minimum spend
+                <input name="minSpend" type="number" inputmode="decimal" min="0" step="0.01">
+              </label>
+              <label>Most you can save
+                <input name="cap" placeholder="HK$100 a month">
+              </label>
+            </div>
+
+            <label>The fine print
+              <textarea name="conditions" rows="2" placeholder="Must pay with the card. Buy in the app first."></textarea>
+            </label>
+
+            <label>Have you used it?
+              <select name="status">
+                <option value="active">Not yet — still good</option>
+                <option value="used">Used up</option>
+                <option value="expired">Expired</option>
+              </select>
+            </label>
+
+            <label>Notes
+              <textarea name="notes" rows="2"></textarea>
+            </label>
+          </div>
+        </details>
+
+        <div class="actions">
+          <button type="submit" class="primary">Save</button>
+          <button type="button" id="form-delete" class="danger" hidden>Delete</button>
+        </div>
+        <p class="status" id="form-status" role="status"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ---------- settings ---------- -->
+  <section class="screen" id="screen-settings" hidden>
+    <header class="topbar"><h1>Settings</h1></header>
+    <div class="scroll">
+      <section class="card">
+        <h2>Filling in offers for you</h2>
+        <p class="hint">
+          Perk Finder can read a photo of an offer and fill in the details itself,
+          and take a second look when a search finds nothing. That part is done by
+          Google's AI, so it needs a key — a long password you paste in once.
+          Everything else works without it.
+        </p>
+        <label>Google AI key
+          <input id="api-key" type="password" autocomplete="off" placeholder="Paste it here">
+        </label>
+        <button id="save-settings" class="primary">Save</button>
+        <p class="status" id="settings-status" role="status"></p>
+
+        <details class="more">
+          <summary>Advanced</summary>
+          <div class="more-body">
+            <label>Which model to use
+              <input id="model" placeholder="gemini-3.6-flash">
+            </label>
+            <button id="check-models" class="ghost">List the models this key can use</button>
+            <div class="chips" id="model-list"></div>
+          </div>
+        </details>
+      </section>
+
+      <section class="card">
+        <h2>Keep a copy</h2>
+        <p class="hint">
+          Your perks are saved on this device only — your phone and your computer
+          each keep their own. Save a file now and then and email it to yourself,
+          so nothing is lost if this browser is cleared. Restoring never deletes
+          anything: it adds what is missing and updates what has changed. Photos
+          are not included.
+        </p>
+        <div class="actions">
+          <button id="export-file" class="ghost">Save to a file</button>
+          <button id="export" class="ghost">Copy as text</button>
+        </div>
+        <div class="actions">
+          <label class="file-btn" for="restore-file">Restore from a file</label>
+          <input id="restore-file" type="file" accept="application/json,.json,text/plain" hidden>
+        </div>
+        <p class="status" id="backup-status" role="status"></p>
+
+        <details class="more">
+          <summary>Or copy and paste the text yourself</summary>
+          <div class="more-body">
+            <textarea id="backup" rows="5" placeholder="Your perks appear here when you press “Copy as text”. To bring them back, paste them in and press Restore."></textarea>
+            <button id="import" class="ghost">Restore what I pasted</button>
+          </div>
+        </details>
+      </section>
+    </div>
+  </section>
+
+  <!-- ---------- the perk detail sheet ---------- -->
+  <div class="sheet-backdrop" id="detail" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+      <button class="sheet-close" id="detail-close" aria-label="Close">✕</button>
+      <div class="sheet-scroll" id="detail-body"></div>
+    </div>
+  </div>
+
+</main>
+
+<nav class="tabs">
+  <button data-screen="search" class="active"><svg><use href="#i-search"/></svg><span>Search</span></button>
+  <button data-screen="library"><svg><use href="#i-library"/></svg><span>Perks</span></button>
+  <button data-screen="add"><svg><use href="#i-add"/></svg><span>Add</span></button>
+  <button data-screen="settings"><svg><use href="#i-settings"/></svg><span>Settings</span></button>
+</nav>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

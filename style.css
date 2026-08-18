@@ -1,0 +1,1242 @@
+/* Visual language borrowed from GetYourGuide: navy type on white, one hot
+   orange reserved for actions, soft-shadowed cards on a faintly blue-grey
+   ground, and prices that show what you save by striking through what the
+   thing would otherwise cost.
+
+   Their site is light-only. A phone held up in a dim shop is not, so the dark
+   scheme below is the same design in darker paint — same orange, same shapes,
+   navy-tinted surfaces — rather than a different look. */
+
+/* Colours are measured, not eyeballed. Every pair carrying real text clears
+   WCAG AA (4.5:1), because the person using this is over forty and reading a
+   phone in a badly lit shop. GetYourGuide's orange at #ff5533 only manages
+   3.18:1 against white, so it is kept for decoration — borders, focus rings,
+   washes — while anything bearing text uses the deeper --brand at 4.58:1. */
+
+:root {
+  --brand: #d63f1f;        /* solid fills carrying white text */
+  --brand-text: #d63f1f;   /* orange text on the page background */
+  --brand-bright: #ff5533; /* decoration only: borders, focus rings */
+  --brand-press: #b8380f;
+  --brand-wash: #fff1ee;
+
+  --ink: #0f294d;          /* headings and body — never pure black */
+  --ink-2: #596c8c;        /* supporting copy */
+  --ink-3: #657593;        /* the quietest text on the page */
+
+  --bg: #ffffff;
+  --ground: #f4f6f9;       /* the page behind the cards */
+  --surface: #ffffff;
+  --line: #dfe4ec;
+
+  --good: #12805c;
+  --good-wash: #e6f5ef;
+  --warn: #b45309;
+  --warn-wash: #fff3e2;
+  --danger: #c2264b;
+  --danger-wash: #fdeaef;
+
+  --shadow: 0 1px 2px rgba(15, 41, 77, 0.06), 0 4px 14px rgba(15, 41, 77, 0.07);
+  --shadow-lift: 0 2px 6px rgba(15, 41, 77, 0.09), 0 10px 28px rgba(15, 41, 77, 0.11);
+
+  --r-card: 12px;
+  --r-btn: 8px;
+  --tabs-h: 64px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Same solid orange as the light scheme: it is the only shade that still
+       carries white button text at 4.5:1, and a lighter one fails there even
+       though it looks livelier against navy. */
+    --brand: #d63f1f;
+    --brand-text: #ff8f75;   /* orange *text* on a dark ground wants to be light */
+    --brand-bright: #ff7a5c;
+    --brand-press: #ff8168;
+    --brand-wash: #33170f;
+
+    --ink: #eef2f8;
+    --ink-2: #9fb0c9;
+    --ink-3: #8496b2;
+
+    --bg: #0d1626;
+    --ground: #0d1626;
+    --surface: #152238;
+    --line: #24344f;
+
+    --good: #4bd6a0;
+    --good-wash: #10352a;
+    --warn: #f0b078;
+    --warn-wash: #3a2814;
+    --danger: #ff8098;
+    --danger-wash: #3b1522;
+
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-lift: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+main { height: 100%; }
+
+.screen {
+  position: absolute;
+  inset: 0 0 var(--tabs-h) 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+}
+
+.screen[hidden] { display: none; }
+
+.scroll {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 16px 32px;
+}
+
+/* ---------- bars ---------- */
+
+.topbar {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 18px 16px 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar h1 {
+  flex: 1;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.count { color: var(--ink-2); font-size: 13.5px; font-weight: 600; }
+
+/* The search field is the one piece of chrome that has to look inviting —
+   generous height, deep rounding, and a shadow rather than a hard border. */
+.searchbar {
+  padding: 14px 16px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.field:focus-within {
+  border-color: var(--brand-bright);
+  box-shadow: 0 0 0 3px var(--brand-wash);
+}
+
+.mag {
+  width: 20px;
+  height: 20px;
+  margin-left: 16px;
+  color: var(--ink-2);
+  flex: none;
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  padding: 15px 12px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  -webkit-appearance: none;
+}
+
+.field input::placeholder { color: var(--ink-3); font-weight: 400; }
+.field input:focus { outline: none; }
+.field input::-webkit-search-cancel-button { display: none; }
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  margin-right: 6px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ground);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1;
+}
+
+/* The Perks page narrows with chips rather than growing more headings.
+
+   `width: 100%` is load-bearing, not decoration. On wide screens .screen centres
+   its children, which means a child with no width takes its *content* width —
+   and the chip row unwrapped is far wider than the window, so this bar grew to
+   1871px inside a 1280px viewport and dragged the whole page into sideways
+   scrolling. Constrain it and the rail scrolls inside it instead. */
+.filterbar {
+  width: 100%;
+  min-width: 0;
+  padding: 0 16px 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+#screen-library .topbar { border-bottom: 0; padding-bottom: 10px; }
+.filterbar .rail { margin-top: 0; }
+
+.cat-chip.clear { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+/* Separates "what kind of offer" from "what it is for" without a second row. */
+.rail-split {
+  flex: none;
+  width: 1px;
+  align-self: stretch;
+  margin: 4px 2px;
+  background: var(--line);
+}
+
+/* ---------- bottom tabs ---------- */
+
+.tabs {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--tabs-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+
+.tabs button {
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0;
+}
+
+.tabs svg { width: 22px; height: 22px; }
+.tabs button span { font-size: 12px; font-weight: 600; letter-spacing: -0.01em; }
+.tabs button.active { color: var(--brand-text); }
+
+/* ---------- the deal grid ----------
+
+   Two tiles across on a phone: a coupon library is browsed by scanning, and a
+   list of one wide row at a time makes you scroll past things you own. Full
+   width items — headings, empty states, prompts — span both columns. */
+
+.scroll.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-content: start;
+}
+
+.scroll.grid > .group-label,
+.scroll.grid > .empty,
+.scroll.grid > .ask-ai,
+.scroll.grid > .cat-grid { grid-column: 1 / -1; }
+
+/* ---------- section headings ---------- */
+
+.group-label {
+  margin: 16px 2px 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.group-label:first-child { margin-top: 2px; }
+
+.group-n {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ground);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 700;
+  vertical-align: 2px;
+}
+
+/* ---------- perk tiles ---------- */
+
+.perk {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  text-align: left;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow);
+  color: inherit;
+  font: inherit;
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+
+.perk:active { transform: scale(0.99); }
+@media (hover: hover) { .perk:hover { box-shadow: var(--shadow-lift); } }
+
+.perk.strong { border-color: color-mix(in srgb, var(--brand) 42%, var(--line)); }
+.perk.faded { opacity: 0.55; box-shadow: none; }
+
+/* Stands in for the photograph a deal tile would carry: a tinted band per kind
+   of source, so the grid scans by colour before it is read. */
+/* Rounded here rather than by clipping the whole tile: `overflow: hidden` on a
+   stretched grid item stops it contributing its content height to the row, so
+   every tile came out as tall as this band and the text under it was cut off. */
+.thumb {
+  position: relative;
+  height: 84px;
+  flex: none;
+  display: flex;
+  align-items: flex-end;      /* keeps the glyph clear of the badge corner */
+  justify-content: center;
+  padding-bottom: 10px;
+  background: var(--ground);
+  border-radius: 11px 11px 0 0;
+}
+
+.thumb .glyph { font-size: 34px; line-height: 1; }
+.perk.compact .thumb { align-items: center; padding-bottom: 0; }
+
+.thumb[data-type="card"] { background: linear-gradient(140deg, #dbe7ff, #c3d6fb); }
+.thumb[data-type="platform"] { background: linear-gradient(140deg, #d3f2ea, #b6e6da); }
+.thumb[data-type="physical"] { background: linear-gradient(140deg, #ffe0d6, #ffcbb9); }
+.thumb[data-type="membership"] { background: linear-gradient(140deg, #e8ddfb, #d6c5f6); }
+
+/* Your own photograph of the offer, filling the band. The tint sampled from it
+   sits underneath, so the moment before the picture arrives is a colour that
+   belongs to it rather than a grey hole. */
+.thumb.has-photo { background: var(--tint, var(--ground)); padding-bottom: 0; }
+
+.tile-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  display: block;
+}
+
+/* Shop marks come off the network and are never stored, so they are allowed to
+   simply not arrive; the tile is designed to look finished without one. */
+/* The chip is a constant size so the grid stays even; the mark inside is only
+   ever shown at its natural size or smaller. Google's favicon service returns
+   whatever the site happens to have — sometimes 128px, sometimes 16 — and
+   blowing a 16px mark up to fill the chip turns it to mush. */
+.logo-chip {
+  position: absolute;
+  inset: 6px;                    /* the thin rim of band colour left showing */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 41, 77, 0.14);
+  overflow: hidden;
+}
+
+.tile-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 7px;
+}
+
+/* Google's service hands back whatever favicon a site happens to have. A 128px
+   mark fills the band cleanly; a 16px one blown up to the same size is mush, so
+   it stays near its own resolution instead. */
+.tile-logo.lowres {
+  width: auto;
+  height: auto;
+  max-width: 46px;
+  max-height: 46px;
+  padding: 0;
+}
+
+.merchant-logo {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: -3px;
+}
+
+/* The whole card takes a breath of the photograph's colour. --tint is set on
+   the card, so both the band behind the picture and the text below can use it. */
+.perk[style*="--tint"] {
+  background: color-mix(in srgb, var(--tint) 7%, var(--surface));
+  border-color: color-mix(in srgb, var(--tint) 22%, var(--line));
+}
+
+/* ---------- paper coupons look like paper ----------
+
+   Two notches bitten out of the sides where the picture meets the text, and a
+   perforation between them. Drawn with the page behind them rather than by
+   clipping, because clipping a grid item is what collapsed the rows before. */
+.perk.ticket { position: relative; }
+
+.perk.ticket::before,
+.perk.ticket::after {
+  content: '';
+  position: absolute;
+  top: 84px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  /* No border: the circle is meant to read as the page showing through a bite
+     taken out of the card, and an outline turns it into a disc stuck on top. */
+  background: var(--ground);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.perk.ticket::before { left: -8px; }
+.perk.ticket::after { right: -8px; }
+
+.perk.ticket .body {
+  border-top: 1px dashed var(--line);
+  margin-top: -1px;
+  padding-top: 14px;
+}
+
+/* The number that makes you look. Sat on the corner of the tile, shouting. */
+.off-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgba(15, 41, 77, 0.28);
+}
+
+.off-badge small { font-size: 11px; font-weight: 800; letter-spacing: 0.06em; }
+
+/* `flex: 1` would set flex-basis to 0%, which stops this contributing any
+   height to the tile's intrinsic size — the grid would then make every row as
+   tall as the thumbnail and clip the text. Basis stays `auto`. */
+.perk .body { flex: 1 1 auto; min-width: 0; padding: 11px 12px 12px; }
+
+.perk .eyebrow {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.perk .title {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+/* Library tiles carry the headline and the benefit only — the rest waits for
+   the detail sheet, so the grid stays scannable. */
+.perk.compact .body { padding-bottom: 13px; }
+.perk.compact .title { -webkit-line-clamp: 3; }
+
+/* Headline first, then the source and the figure sharing one line — the two
+   things you check after you have read what the offer is. */
+.perk.compact .meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+}
+
+.perk.compact .meta .eyebrow {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A price is short; "1 Asia Mile / HK$2" is not, and with nowrap it took the
+   whole row and collapsed the source name to nothing. It wraps within its own
+   half instead, so both halves survive. */
+.perk.compact .tile-price {
+  flex: 0 1 auto;
+  max-width: 58%;
+  text-align: right;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.perk.compact .meta .eyebrow { flex: 1 1 auto; }
+
+.perk.compact .tile-price.long {
+  max-width: none;
+  text-align: left;
+  margin-top: 5px;
+  font-size: 15px;
+}
+
+.perk .where {
+  font-size: 13.5px;
+  color: var(--ink-2);
+  margin-top: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.perk .fine,
+.perk .why {
+  font-size: 13.5px;
+  margin-top: 6px;
+  line-height: 1.38;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.perk .fine { color: var(--ink-2); }
+.perk .why { color: var(--ink); }
+
+/* The price block, straight off a listing card: what it would cost, struck
+   through, next to what it costs you. */
+.price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.price { gap: 6px; }
+.price .was { font-size: 14px; color: var(--ink-3); text-decoration: line-through; }
+.price .now { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+.price .plain { font-size: 15px; font-weight: 700; color: var(--ink); }
+.price .per { font-size: 12.5px; color: var(--ink-2); }
+
+/* The corner badge already carries the percentage on tiles, so this inline one
+   only appears where there is no tile corner to sit on. */
+.off {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--brand);
+  color: #fff;
+}
+
+.perk .off { display: none; }
+
+.tags { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 8px; }
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--ground);
+  color: var(--ink-2);
+}
+
+.tag svg { width: 12px; height: 12px; }
+.tag.ok { background: var(--good-wash); color: var(--good); }
+.tag.soon { background: var(--warn-wash); color: var(--warn); }
+.tag.gone { background: var(--danger-wash); color: var(--danger); }
+.tag.ai { background: var(--brand-wash); color: var(--brand-text); }
+
+/* ---------- browsing by category ----------
+
+   A rail under the search field, and a grid of the same categories on the
+   empty state. Both list only what the library actually covers — a browse
+   surface full of dead ends is worse than no browse surface. */
+
+.cat-rail {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cat-rail::-webkit-scrollbar { display: none; }
+
+/* ---------- edge hints ----------
+
+   A chip sliced off by the edge of the screen looks like a clipping bug. A fade
+   with a chevron over it turns the same cut into an invitation, and both vanish
+   when you reach that end — their disappearing is what says "that is all of
+   them". They sit on this wrapper rather than the scroller, because anything
+   painted on the scroller travels with the chips. */
+.rail { position: relative; margin-top: 12px; }
+.rail[hidden] { display: none; }
+
+.rail::before,
+.rail::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 42px;
+  display: flex;
+  align-items: center;
+  pointer-events: none;         /* never in the way of a chip */
+  opacity: 0;
+  transition: opacity 0.18s;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.rail::before {
+  left: 0;
+  justify-content: flex-start;
+  padding-left: 2px;
+  content: '\2039';
+  background: linear-gradient(to right, var(--bg) 42%, transparent);
+}
+
+.rail::after {
+  right: 0;
+  justify-content: flex-end;
+  padding-right: 2px;
+  content: '\203A';
+  background: linear-gradient(to left, var(--bg) 42%, transparent);
+}
+
+.rail.more-left::before,
+.rail.more-right::after { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rail::before, .rail::after { transition: none; }
+}
+
+.cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 8px 13px;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+}
+
+.cat-chip[aria-pressed="true"] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
+.cat-chip .n, .cat-tile .n {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-3);
+}
+
+.cat-chip[aria-pressed="true"] .n { color: rgba(255, 255, 255, 0.8); }
+
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.cat-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 13px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow);
+  text-align: left;
+}
+
+.cat-tile .ico { font-size: 22px; line-height: 1.1; }
+.cat-tile .lbl { font-size: 13.5px; font-weight: 700; color: var(--ink); line-height: 1.25; }
+
+/* ---------- empty states and prompts ---------- */
+
+.empty { padding: 22px 4px 4px; }
+
+.empty h2 {
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.18;
+  margin: 0 0 8px;
+}
+
+.empty p { margin: 0 0 18px; font-size: 15px; color: var(--ink-2); }
+
+.examples { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.examples button {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 9px 15px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ask-ai {
+  margin: 10px 0 16px;
+  padding: 18px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.ask-ai p { margin: 0 0 12px; color: var(--ink-2); font-size: 14.5px; }
+.ask-ai p:last-child { margin-bottom: 0; }
+
+.status { font-size: 13.5px; color: var(--ink-2); min-height: 1.2em; margin: 10px 0 0; }
+.status.error { color: var(--danger); font-weight: 600; }
+.status.good { color: var(--good); font-weight: 600; }
+
+.hint { font-size: 14px; color: var(--ink-2); margin: 0 0 12px; }
+
+/* ---------- buttons ---------- */
+
+button { font: inherit; cursor: pointer; }
+
+.primary {
+  background: var(--brand);
+  color: #fff;
+  border: 0;
+  border-radius: var(--r-btn);
+  padding: 13px 20px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.primary:active { background: var(--brand-press); }
+
+.ghost, .danger {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-btn);
+  padding: 12px 20px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, var(--line)); }
+
+.text-btn {
+  background: none;
+  border: 0;
+  padding: 8px 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--brand-text);
+  text-decoration: underline;
+}
+
+button:disabled { opacity: 0.5; }
+
+.actions { display: flex; gap: 10px; margin-top: 8px; }
+
+/* Labels are sentences here, not single verbs, so buttons have to be allowed to
+   grow rather than clip what they say. */
+.actions button {
+  flex: 1;
+  min-width: 0;
+  padding-left: 12px;
+  padding-right: 12px;
+  min-height: 48px;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.card > .primary { width: 100%; }
+
+/* A <label> acting as a file picker has to sit in a row of buttons as an equal. */
+.actions > .file-btn {
+  flex: 1;
+  min-height: 48px;
+  margin: 0;
+  padding: 12px;
+  font-size: 15px;
+}
+
+/* ---------- forms ---------- */
+
+.intake {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  margin-bottom: 18px;
+}
+
+.intake-row { display: flex; gap: 10px; }
+.intake-row > * { flex: 1; }
+
+.file-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 13px 16px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-btn);
+  text-align: center;
+}
+
+.shots { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 10px; }
+
+.shot { position: relative; }
+
+.shot img {
+  width: 68px;
+  height: 68px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  display: block;
+}
+
+.shot-x {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-size: 11px;
+  line-height: 22px;
+}
+
+/* Which page is which matters when one of them holds the terms. */
+.shot-n {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  min-width: 17px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(15, 41, 77, 0.75);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
+form label, .card label {
+  display: block;
+  margin-bottom: 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+form small { display: block; margin-top: 6px; font-size: 12.5px; font-weight: 400; }
+
+input, select, textarea {
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px 13px;
+  font: inherit;
+  font-size: 16px;               /* 16px or iOS zooms the page on focus */
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-btn);
+  -webkit-appearance: none;
+}
+
+textarea { resize: vertical; line-height: 1.45; }
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--brand-bright);
+  box-shadow: 0 0 0 3px var(--brand-wash);
+}
+
+select {
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%),
+                    linear-gradient(135deg, var(--ink-2) 50%, transparent 50%);
+  background-position: calc(100% - 19px) 55%, calc(100% - 14px) 55%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 34px;
+}
+
+.pair { display: flex; gap: 10px; }
+.pair > label { flex: 1; min-width: 0; }
+
+fieldset {
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 12px 14px 14px;
+  margin: 0 0 14px;
+}
+
+legend { font-size: 13.5px; font-weight: 600; color: var(--ink-2); padding: 0 4px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+
+.chip {
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  border-radius: 999px;
+  padding: 9px 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.chip[aria-pressed="true"] {
+  background: var(--brand-wash);
+  border-color: var(--brand);
+  color: var(--brand-text);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow);
+  padding: 18px 16px;
+  margin-bottom: 16px;
+}
+
+.card h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 8px; }
+
+/* The half of a form worth having but not worth asking for up front. Shares the
+   terms sheet's disclosure look so "there is more behind this" reads the same
+   way everywhere. */
+.more {
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  margin-bottom: 16px;
+}
+
+.more summary {
+  padding: 14px 15px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+
+.more summary::-webkit-details-marker { display: none; }
+.more summary::after { content: ' ▾'; color: var(--ink-2); }
+.more[open] summary::after { content: ' ▴'; }
+.more[open] summary { border-bottom: 1px solid var(--line); }
+.more-body { padding: 15px 15px 4px; }
+.more-body .hint { margin-top: -6px; }
+.more-body > .ghost { width: 100%; margin-bottom: 12px; }
+
+/* ---------- the detail sheet ----------
+
+   Rises from the bottom on a phone, sits centred on a desktop. Type sizes step
+   down deliberately: source, then title, then the benefit largest of all,
+   then structure, then the fine print at the bottom of the scale. */
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(9, 20, 38, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.sheet-backdrop[hidden] { display: none; }
+
+.sheet {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -8px 40px rgba(9, 20, 38, 0.35);
+  animation: sheet-up 0.22s ease-out;
+}
+
+@keyframes sheet-up { from { transform: translateY(14px); opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+
+.sheet-scroll {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 22px 20px calc(24px + env(safe-area-inset-bottom));
+}
+
+.sheet-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ground);
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.sheet-head { padding-right: 40px; margin-bottom: 16px; }
+
+.sheet-head .eyebrow {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin-bottom: 6px;
+}
+
+.sheet-head h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+}
+
+/* The largest thing in the sheet: the answer to "what do I actually get". */
+.benefit {
+  padding: 16px;
+  margin-bottom: 18px;
+  background: var(--brand-wash);
+  border: 1px solid color-mix(in srgb, var(--brand) 28%, transparent);
+  border-radius: var(--r-card);
+}
+
+.benefit-label {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--brand-text);
+  margin-bottom: 7px;
+}
+
+.benefit-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; }
+
+.benefit-now {
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  color: var(--ink);
+}
+
+.benefit-now.medium { font-size: 24px; letter-spacing: -0.03em; }
+.benefit-now.small { font-size: 20px; letter-spacing: -0.02em; line-height: 1.2; }
+
+.benefit-was { font-size: 16px; color: var(--ink-3); text-decoration: line-through; }
+.benefit-sub { margin-top: 7px; font-size: 13.5px; color: var(--ink-2); }
+
+.sheet-section { margin-bottom: 18px; }
+
+.sheet-section h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.merchant-group + .merchant-group { margin-top: 12px; }
+
+.merchant-group h4 {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.merchant-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.merchant-list li {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: var(--ground);
+  color: var(--ink);
+}
+
+.sheet-p { margin: 0; font-size: 14.5px; color: var(--ink-2); }
+.sheet-section .tags { margin-top: 10px; }
+
+.terms {
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  margin-bottom: 16px;
+}
+
+.terms summary {
+  padding: 13px 15px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+
+.terms summary::-webkit-details-marker { display: none; }
+.terms summary::after { content: ' ▾'; color: var(--ink-2); }
+.terms[open] summary::after { content: ' ▴'; }
+.terms[open] summary { border-bottom: 1px solid var(--line); }
+
+.terms ul { margin: 0; padding: 12px 15px 12px 30px; }
+
+.terms li {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  margin-bottom: 6px;
+}
+
+.terms li:last-child { margin-bottom: 0; }
+
+.sheet-note {
+  margin: 0;
+  padding: 0 15px 14px;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--ink-3);
+}
+
+/* Full width, stacked: the point of keeping the photograph is being able to
+   read the small print off the back of the coupon. */
+.photo-stack { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+.photo-stack .photo {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--ground);
+}
+
+/* ---------- wider screens: one centred column, as their listings are ------- */
+
+@media (min-width: 720px) {
+  .sheet-backdrop { align-items: center; }
+  .sheet { border-radius: 20px; max-height: 84vh; }
+
+  .screen { align-items: center; }
+  .searchbar, .topbar, .filterbar { width: 100%; }
+  /* The filter bar is constrained like the heading above it, not like the search
+     field: its own 16px padding then lands the first chip directly under "Your
+     perks" instead of 16px to the left of it. */
+  .searchbar > .field, .searchbar > .rail, .topbar, .filterbar {
+    max-width: 900px;
+    margin-inline: auto;
+  }
+  .scroll { width: 100%; max-width: 900px; }
+  .scroll.grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #screen-add .scroll, #screen-settings .scroll { max-width: 620px; }
+}
